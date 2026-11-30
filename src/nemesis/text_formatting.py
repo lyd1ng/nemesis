@@ -30,7 +30,7 @@ class HeadingSymbol(object):
         defined. For all further levels of indentation the same
         charachter "." is used
         """
-        assert index > 0, "Negative heading index"
+        assert index >= 0, "Negative heading index"
         return self.headings[index] if index < 3 else "."
 
 

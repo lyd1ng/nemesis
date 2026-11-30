@@ -8,11 +8,7 @@ Author: Lyding Anrie Brumm.
 from nemesis.repository import Repository
 from nemesis.domain import WorkingDirectory, WorkingDirectoryEnv
 
-from hashlib import sha256
 from pathlib import Path
-from editor import editor
-from typing import cast
-from time import time as now
 
 
 def register_directory(
@@ -24,7 +20,7 @@ def register_directory(
     If the path contains a colon it is interpreted as a remote directory.
     """
     # TODO: IMPLEMENT REMOTE EMPTY CHECK
-    # If no colon is found the diectory to register is local
+    # If no colon is found the directory to register is local
     if str(path).find(":") == -1:
         if any(path.iterdir()) and not force:
             raise RuntimeError("Can not register non-empty directory")
@@ -50,9 +46,7 @@ def configure_working_directory(
     """
     Configures a working directory
 
-    For now only the lastest configuration is used when an experiment is
-    run, but all older versions are stored as well to ensure reproducability.
+    For now only the latest configuration is used when an experiment is
+    run, but all older versions are stored as well to ensure reproducibility.
     """
-    working_directory_env.id = rep.add_working_directory_env(
-        working_directory_env
-    )
+    working_directory_env.id = rep.add_working_directory_env(working_directory_env)

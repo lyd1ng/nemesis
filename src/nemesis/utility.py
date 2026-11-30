@@ -63,9 +63,7 @@ def invoke_within_wd(
         # then shlex. Then the stdout and stderr must be
         # handled manually and not by subprocess s.t. stdout and stderr
         # are redirected to *remote* files as well.
-        remote_command = (
-            f"cd {shlex.quote(str(cwd))} && " f"{shlex.join(command)}"
-        )
+        remote_command = f"cd {shlex.quote(str(cwd))} && " f"{shlex.join(command)}"
         if "stdout" in kwargs:
             remote_command += f" > {kwargs['stdout']}"
         if "stderr" in kwargs:

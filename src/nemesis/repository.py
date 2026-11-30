@@ -171,7 +171,7 @@ class Repository(object):
                     run.executable_hash,
                     run.executable_commit,
                     run.mode,
-                    run.params,
+                    reduce(lambda a, b: a + b + " ", run.params),
                     run.exit_code,
                     run.status,
                     run.invocation,
@@ -262,9 +262,7 @@ class Repository(object):
             )
         return experiment
 
-    def get_experiment_ids(
-        self, filter: list[tuple[str, str, str]]
-    ) -> list[int]:
+    def get_experiment_ids(self, filter: list[tuple[str, str, str]]) -> list[int]:
         """
         Get experiment ids subject to various filters
 
@@ -293,9 +291,7 @@ class Repository(object):
         run_ids: list[tuple[int,]] = []
         runs: list[Run] = []
         if ex.id is None:
-            raise RuntimeError(
-                "Can not list runs of partially initialised experiment"
-            )
+            raise RuntimeError("Can not list runs of partially initialised experiment")
         with self._connect() as connection:
             cursor = connection.execute(
                 """
@@ -321,9 +317,7 @@ class Repository(object):
             )
             row = cursor.fetchone()
             if row is None:
-                raise RuntimeError(
-                    f"Can not get wid from {path}. Not registered?"
-                )
+                raise RuntimeError(f"Can not get wid from {path}. Not registered?")
         return row[0]
 
     def get_working_directory(self, wid: int) -> WorkingDirectory:
@@ -339,13 +333,11 @@ class Repository(object):
             )
             row = cursor.fetchone()
             if row is None:
-                raise RuntimeError(
-                    f"Could not get working_directory of id {wid}"
-                )
+                raise RuntimeError(f"Could not get working_directory of id {wid}")
         wid = row[0]
         config = self.get_wdes(wid)
         return WorkingDirectory(
-            wid, path=row[1], type=row[2], ssh_alias=row[3], env=config
+            wid, path=Path(row[1]), type=row[2], ssh_alias=row[3], env=config
         )
 
     def get_list_of_experiment_names(self) -> list[str]:
@@ -386,7 +378,7 @@ class Repository(object):
             executable_hash=row[6],
             executable_commit=row[7],
             mode=row[8],
-            params=row[9],
+            params=row[9].split(),
             exit_code=row[10],
             status=row[11],
             invocation=row[12],
@@ -459,9 +451,7 @@ class Repository(object):
             )
             row = cursor.fetchone()
             if row is None:
-                raise RuntimeError(
-                    f"Can not get experiment result with id {id}"
-                )
+                raise RuntimeError(f"Can not get experiment result with id {id}")
             return ExperimentResult(
                 id,
                 eid=row[0],
@@ -506,9 +496,7 @@ class Repository(object):
 
     def _connect(self) -> sqlite3.Connection:
         if self.db_path == Path(""):
-            raise RuntimeError(
-                "Trying to connect to uninitialised db (db_path='')"
-            )
+            raise RuntimeError("Trying to connect to uninitialised db (db_path='')")
         connection = sqlite3.connect(self.db_path)
         _ = connection.execute("PRAGMA foreign_keys = ON")
         return connection
@@ -617,9 +605,7 @@ class Repository(object):
                 )
                 """)
             if cursor.lastrowid is None:
-                raise RuntimeError(
-                    "Can not create working directory configs table"
-                )
+                raise RuntimeError("Can not create working directory configs table")
             cursor = connection.execute("""
                 CREATE TABLE IF NOT EXISTS users(
                     name            TEXT PRIMARY KEY,

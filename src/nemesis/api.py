@@ -78,8 +78,8 @@ class Api(object):
         self._runs: list[Run] = []
         self._result_run_data: list[ResultData] = []
         self._run_ids_modifier_dict: dict[int, RunOptionsU] = {}
-        self._working_directory: WorkingDirectory = (
-            self._rep.get_working_directory(self._wid)
+        self._working_directory: WorkingDirectory = self._rep.get_working_directory(
+            self._wid
         )
         self._weid: int = cast(int, self._working_directory.env[-1].id)
 
@@ -197,8 +197,10 @@ class Api(object):
         a result. A run qualifies to produce a result if there is no
         other run depending on it.
         """
-        prefix = Path(str(self._experiment.id)) / Path(
-            str(self._runs[run_index].id)
+        prefix = (
+            self._working_directory.path
+            / Path(str(self._experiment.id))
+            / Path(str(self._runs[run_index].id))
         )
         result_data = ResultData(run_index, description, prefix / path)
         joint_dependency_list: list[int] = reduce(
@@ -211,17 +213,29 @@ class Api(object):
         # Check if the names of the artifacts which should be lifted
         # to experiment results form a subsets of the registered artifacts
         # of the runs. Otherwise the user messed up.
-        if result_data.path not in [
-            a.path for a in self._runs[result_data.run_index].artifacts
-        ]:
+        artifacts_paths = [
+            self._working_directory.path / a.path
+            for a in self._runs[result_data.run_index].artifacts
+        ]
+        if result_data.path not in artifacts_paths:
             raise RuntimeError(
-                f"Can not mark {result_data.path} as experiment result. "
+                f"Can not mark experiment result. "
                 + f"Expected result_data.source_paths of {result_data.run_index} are "
-                + f"{[a.path for a in self._runs[result_data.run_index].artifacts]}"
-                + f"got {result_data.path}"
+                + f"{artifacts_paths} got {result_data.path}"
             )
         data: ResultData = copy(result_data)
         self._result_run_data.append(data)
+
+    def get_path_from_rid(self, run_index: int) -> Path:
+        """
+        Get the sub-directory of a run
+        """
+        run = self._runs[run_index]
+        return (
+            self._working_directory.path
+            / Path(str(self._experiment.id))
+            / Path(str(run.id))
+        )
 
     def _add_run(
         self,
@@ -237,13 +251,11 @@ class Api(object):
         Add a run to the current experiment
         """
         if self._experiment.id is None:
-            raise RuntimeError(
-                "Can not add run to partially initialised experiment"
-            )
+            raise RuntimeError("Can not add run to partially initialised experiment")
         run: Run = Run(
             None,
             self._experiment.id,
-            reduce(lambda a, b: a + " " + b, params),
+            params,
             999,
             "",
             0,
@@ -277,6 +289,7 @@ class Api(object):
             raise RuntimeError(
                 f"Can not create run directory $working_dir/{self._experiment.id}/{run.id}"
             )
+
         return internal_id
 
     def _update_status(self) -> list[int]:
@@ -298,8 +311,7 @@ class Api(object):
                 len(
                     list(
                         filter(
-                            lambda x: self._runs[x].status
-                            in ["FAILED", "BLOCKED"],
+                            lambda x: self._runs[x].status in ["FAILED", "BLOCKED"],
                             run.dependencies,
                         )
                     )
@@ -322,17 +334,13 @@ class Api(object):
             active: dict[Future[int], Run] = {}
             while True:
                 # The "INIT" status marks runs which are ready for invocation.
-                init_runs = list(
-                    filter(lambda x: x.status == "INIT", self._runs)
-                )
+                init_runs = list(filter(lambda x: x.status == "INIT", self._runs))
                 for r in init_runs:
                     r.start_time = time.time()
                     r.invocation = self._get_invocation(r)
                     r.status = "RUNNING"
                     _ = self._rep.upsert_run(r)
-                    active[
-                        executor.submit(self._invoke, self._runs.index(r))
-                    ] = r
+                    active[executor.submit(self._invoke, self._runs.index(r))] = r
 
                 # Wait for one or more runs to finish.
                 done, _ = wait(
@@ -364,8 +372,7 @@ class Api(object):
                     len(
                         list(
                             filter(
-                                lambda x: x.status
-                                in ["INIT", "WAITING", "RUNNING"],
+                                lambda x: x.status in ["INIT", "WAITING", "RUNNING"],
                                 self._runs,
                             )
                         )
@@ -398,7 +405,7 @@ class Api(object):
                         result_run.description,
                         result_run.path,
                         fs.confined_hash(
-                            result_run.path, self._working_directory
+                            Path(result_run.path), self._working_directory
                         ),
                     )
                 )
@@ -443,9 +450,11 @@ class Api(object):
         Invoke a run
         """
         run = self._runs[run_id]
-        command: Sequence[str] = [str(run.executable), run.params]
-        subdir = Path(str(self._experiment.id)) / Path(
-            str(self._runs[run_id].id)
+        command: Sequence[str] = [str(run.executable)] + run.params
+        subdir = (
+            self._working_directory.path
+            / Path(str(self._experiment.id))
+            / Path(str(self._runs[run_id].id))
         )
         options = self._run_ids_modifier_dict[run_id]
         return invoke_within_wd(
@@ -475,9 +484,7 @@ class Api(object):
         )
         for artifact in run.artifacts:
             if 0 == exists(artifact.path, self._working_directory):
-                artifact.hash = calculate_hash(
-                    artifact.path, self._working_directory
-                )
+                artifact.hash = calculate_hash(artifact.path, self._working_directory)
 
                 if run.mode == "UNCONFINED":
                     confined_path: Path = Path(artifact.path.parts[-1])
@@ -508,7 +515,7 @@ class Api(object):
         if "stderr" in options:
             suffix += f" 2> {options['stderr']}"
         invocation = str(run.executable) + " "
-        invocation += run.params
+        invocation += reduce(lambda a, b: a + b + " ", run.params)
         return invocation + suffix
 
     def _generate_parameter_dict_from_lastest_working_directory_env(

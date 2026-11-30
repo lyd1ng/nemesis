@@ -15,22 +15,18 @@ import subprocess
 from typing import cast
 
 
-def check_lexical_confinement(path: Path):
-    """
-    Checks if a path is
-        1. not absolute
-        2. does not contain ../ escapes
-    This assures that the given path can be safely interpreted
-    to be relative to a given working_dir.
-    """
-    return (not path.is_absolute()) and (not ".." in path.parts)
+def check_lexical_confinement(path: Path, working_dir_path: Path):
+    # TODO: GET THE CONFINED/UNCONFINED SHIT STRAIGHT
+    return (working_dir_path in list(path.parents)) or (
+        (not path.is_absolute()) and (not ".." in path.parts)
+    )
 
 
 def confined_path_exists(path: Path, working_dir: WorkingDirectory) -> int:
     """
     Checks if a confined path exits
     """
-    if not check_lexical_confinement(path):
+    if not check_lexical_confinement(path, working_dir.path):
         raise RuntimeError(f"Path {str(path)} is not confined.")
     return _exists(path, working_dir)
 
@@ -39,9 +35,9 @@ def confined_cp(src: Path, dst: Path, working_dir: WorkingDirectory) -> int:
     """
     Copy two confined paths
     """
-    if not check_lexical_confinement(src):
+    if not check_lexical_confinement(src, working_dir.path):
         raise RuntimeError(f"Path {str(src)} is not confined.")
-    if not check_lexical_confinement(dst):
+    if not check_lexical_confinement(dst, working_dir.path):
         raise RuntimeError(f"Path {str(dst)} is not confined.")
     return _copy(src, dst, working_dir)
 
@@ -50,7 +46,7 @@ def confined_path_mkdir(path: Path, working_dir: WorkingDirectory) -> int:
     """
     Make a directory at a confined path
     """
-    if not check_lexical_confinement(path):
+    if not check_lexical_confinement(path, working_dir.path):
         raise RuntimeError(f"Path {str(path)} is not confined.")
     return _mkdir(path, working_dir)
 
@@ -59,7 +55,7 @@ def confined_hash(path: Path, working_dir: WorkingDirectory) -> str:
     """
     Compute the hash of at cofined path
     """
-    if not check_lexical_confinement(path):
+    if not check_lexical_confinement(path, working_dir.path):
         raise RuntimeError(f"Path {str(path)} is not confined.")
     return _hash(path, working_dir)
 
@@ -68,7 +64,7 @@ def unconfined_path_mkdir(path: Path, working_dir: WorkingDirectory) -> int:
     """
     Make a directory at an unconfined path
     """
-    if check_lexical_confinement(path):
+    if check_lexical_confinement(path, working_dir.path):
         raise RuntimeError(f"Path {str(path)} is confined.")
     return _mkdir(path, working_dir)
 
@@ -77,9 +73,9 @@ def unconfined_cp(src: Path, dst: Path, working_dir: WorkingDirectory) -> int:
     """
     Copy two unconfined paths
     """
-    if check_lexical_confinement(src):
+    if check_lexical_confinement(src, working_dir.path):
         raise RuntimeError(f"Path {str(src)} is confined.")
-    if check_lexical_confinement(dst):
+    if check_lexical_confinement(dst, working_dir.path):
         raise RuntimeError(f"Path {str(dst)} is confined.")
     return _copy(src, dst, working_dir)
 
@@ -88,23 +84,23 @@ def unconfined_path_exists(path: Path, working_dir: WorkingDirectory) -> int:
     """
     Checks if an unconfined path exits, locally or remotely
     """
-    if check_lexical_confinement(path):
+    if check_lexical_confinement(path, working_dir.path):
         raise RuntimeError(f"Path {str(path)} is confined.")
     return _exists(path, working_dir)
 
 
 def unconfined_hash(path: Path, working_dir: WorkingDirectory) -> str:
     """
-    Compute the hash of at cofined path
+    Compute the hash of an unconfined path
     """
-    if check_lexical_confinement(path):
+    if check_lexical_confinement(path, working_dir.path):
         raise RuntimeError(f"Path {str(path)} is confined.")
     return _hash(path, working_dir)
 
 
 def _exists(path: Path, working_dir: WorkingDirectory) -> int:
     if working_dir.type == "LOCAL":
-        return 0 if path.exists() else 1
+        return 0 if (working_dir.path / path).exists() else 1
     elif working_dir.type == "REMOTE":
         code = (
             "import sys\n"
@@ -126,7 +122,7 @@ def _mkdir(path: Path, working_dir: WorkingDirectory) -> int:
     Make a directory
     """
     if working_dir.type == "LOCAL":
-        path.mkdir()
+        (working_dir.path / path).mkdir()
         return 0
     elif working_dir.type == "REMOTE":
         code = (
@@ -189,7 +185,7 @@ def _hash(path: Path, wd: WorkingDirectory) -> str:
     Compute the hash of a file
     """
     if wd.type == "LOCAL":
-        return sha256(path.read_bytes()).hexdigest()
+        return sha256((wd.path / path).read_bytes()).hexdigest()
     elif wd.type == "REMOTE":
         # TODO: Better error handling
         code = (
@@ -217,9 +213,7 @@ def _hash(path: Path, wd: WorkingDirectory) -> str:
         raise RuntimeError("Should never happen")
 
 
-def get_git_commit(
-    executable: Path, working_directory: WorkingDirectory
-) -> str:
+def get_git_commit(executable: Path, working_directory: WorkingDirectory) -> str:
     """
     Gets the current git commit of the executable or None
     if the executable is not part of a git repo

@@ -7,7 +7,13 @@ Author: Lyding Anrie Brumm.
 
 from typing import cast
 
-from nemesis.domain import Experiment, ExperimentResult, User, WorkingDirectory, WorkingDirectoryEnv
+from nemesis.domain import (
+    Experiment,
+    ExperimentResult,
+    User,
+    WorkingDirectory,
+    WorkingDirectoryEnv,
+)
 from nemesis.repository import Repository
 from nemesis.text_formatting import TextFormatter
 
@@ -21,25 +27,17 @@ def show_experiment(
     e: Experiment = repository.get_experiment(eid)
     u: User = repository.get_user(e.user)
     wd: WorkingDirectory = repository.get_working_directory(e.wid)
-    results: list[ExperimentResult] = repository.get_experiment_results(
-        cast(int, e.id)
-    )
-    with tf.start_block(
-        f"Experiment of type {e.type} with id {e.id}", 6, False
-    ) as tf:
+    results: list[ExperimentResult] = repository.get_experiment_results(cast(int, e.id))
+    with tf.start_block(f"Experiment of type {e.type} with id {e.id}", 6, False) as tf:
         _cond_print_var("Type", e.type, fields, tf)
         _cond_print_var("ID", e.id, fields, tf)
         _cond_print_var("Desc", e.description, fields, tf)
         _cond_print_var("User", u.alias, fields, tf)
-        _cond_print_var(
-            "Params", e.params if e.params != "" else "NONE", fields, tf
-        )
+        _cond_print_var("Params", e.params if e.params != "" else "NONE", fields, tf)
         _cond_print_var("Start", tf.date(e.start_time), fields, tf)
         _cond_print_var("End", tf.date(e.end_time), fields, tf)
         _cond_print_var("Status", e.status, fields, tf)
-        _cond_print_var(
-            "Mark", e.mark if e.mark is not None else "NONE", fields, tf
-        )
+        _cond_print_var("Mark", e.mark if e.mark is not None else "NONE", fields, tf)
         init = True
         if "results" in list(map(lambda s: s.lower(), fields)):
             with tf.start_block("Results"):
@@ -64,9 +62,7 @@ def show_wd(wid: int, show_history: bool, repository: Repository):
     with tf.start_block(f"Working Directory ({wd.id})", padding=4):
         tf.print_var("Path", wd.path)
         tf.print_var("Type", wd.type)
-        tf.print_var(
-            "SSH", wd.ssh_alias if wd.ssh_alias is not None else "NONE"
-        )
+        tf.print_var("SSH", wd.ssh_alias if wd.ssh_alias is not None else "NONE")
         wdes: list[WorkingDirectoryEnv] = repository.get_wdes(wid)
         with tf.start_block(f"Environment(s)"):
             if show_history:
@@ -110,7 +106,5 @@ def _cond_print_var(
     but if the list of fields is empty print it nonetheless.
     """
     name = var_name if field_name is None else field_name
-    if len(fields) == 0 or name.lower() in list(
-        map(lambda s: s.lower(), fields)
-    ):
+    if len(fields) == 0 or name.lower() in list(map(lambda s: s.lower(), fields)):
         tf.print_var(name, value)

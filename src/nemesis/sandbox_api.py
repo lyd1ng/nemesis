@@ -49,8 +49,7 @@ class SandboxApi(object):
         # which yields a dummy variable of the correct type for each
         # required variable.
         self.env: Mapping[str, object] = {
-            requirement[1]: DUMMY_VALUES[requirement[0]]
-            for requirement in requirements
+            requirement[1]: DUMMY_VALUES[requirement[0]] for requirement in requirements
         }
         self.params: Namespace = Namespace(
             **{
@@ -115,6 +114,12 @@ class SandboxApi(object):
                 f"Can not mark {run_index} as a result run. Other runs depend on it."
             )
         self._produces_results = True
+
+    def get_path_from_rid(self, run_index: int) -> Path:
+        """
+        Get the sub-directory of a run
+        """
+        return Path("SANDBOX") / Path(str(run_index))
 
     def _verify(self):
         if not self._produces_results:

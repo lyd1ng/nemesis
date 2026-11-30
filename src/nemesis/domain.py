@@ -70,10 +70,7 @@ class Experiment:
     description: str
     params: str
     status: (
-        Literal["INIT"]
-        | Literal["RUNNING"]
-        | Literal["FAILED"]
-        | Literal["SUCCESS"]
+        Literal["INIT"] | Literal["RUNNING"] | Literal["FAILED"] | Literal["SUCCESS"]
     ) = "INIT"
     results: list[ExperimentResult] = field(default_factory=list)
     mark: str | None = ""
@@ -111,7 +108,7 @@ class Run:
 
     id: int | None
     eid: int
-    params: str
+    params: list[str]
     exit_code: int
     invocation: str
     end_time: float
