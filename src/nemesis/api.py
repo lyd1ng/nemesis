@@ -18,11 +18,11 @@ from nemesis.repository import Repository
 from nemesis.utility import (
     invoke_within_wd,
     RunOptionsU,
+    parse_environment,
 )
 import nemesis.filesystem as fs
 
 import time
-import tomllib
 from copy import copy
 from dataclasses import dataclass
 from typing import Unpack, cast, Literal
@@ -525,5 +525,5 @@ class Api(object):
         Use the latest working directory configuration to get a dictionary
         of parameters for the user.
         """
-        result = tomllib.loads(str(working_directory_env.content))
+        result = parse_environment(str(working_directory_env.content))
         return result

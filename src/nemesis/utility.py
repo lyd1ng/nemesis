@@ -82,3 +82,42 @@ def calculate_local_hash(path: Path):
     Calculate a hash of a local file
     """
     return sha256(path.read_bytes()).hexdigest()
+
+
+def parse_environment(content: str) -> dict[str, object]:
+    """
+    Parse the variables of an environment file
+
+    An environment file is of the form
+
+    name : type = content
+
+    and resembles a python variable declaration closely.
+    The only difference however is, that all constructors are handled
+    implicitly, i.e. to have a Path variable one would also simply write
+
+    foo : Path = "/some/path"
+
+    """
+    result: dict[str, object] = {}
+    lines = content.split("\n")
+    constructor_dict = {
+        "int": int,
+        "float:": float,
+        "str": str,
+        "Path": Path,
+    }
+    for i, line in enumerate(lines):
+        if len(line) == 0:
+            continue
+        head_body_separator_index = line.index("=")
+        head, body = (
+            line[:head_body_separator_index],
+            line[head_body_separator_index + 1 :],
+        )
+        name, type_str = head.split(":")
+        name = name.strip()
+        type_str = type_str.strip()
+        body = body.lstrip()
+        result[name] = constructor_dict[type_str](body)
+    return result

@@ -10,7 +10,6 @@ Author: Lyding Anrie Brumm.
 
 from collections.abc import Callable
 import subprocess
-import tomllib
 from typing import cast
 
 from nemesis import query_command, show_command
@@ -26,6 +25,8 @@ from editor import editor
 from time import time as now
 from pathlib import Path
 from getpass import getuser
+
+from nemesis.utility import parse_environment
 
 # Global variable for the experiment description file.
 # Set from invoke_subcommand at least if nemesis was registered.
@@ -85,9 +86,7 @@ def handle_init(args: argparse.Namespace, repository: Repository):
 
 
 @with_initialization_check
-def handle_experiment_register(
-    args: argparse.Namespace, repository: Repository
-):
+def handle_experiment_register(args: argparse.Namespace, repository: Repository):
     """
     Handle the experiment register command
     """
@@ -168,18 +167,14 @@ def handle_directory_register(args: argparse.Namespace, repository: Repository):
             content=content,
             hash=_hash,
             created_at=now(),
-            variables=tomllib.loads(content),
+            variables=parse_environment(content),
         )
-        basic_subcommands.configure_working_directory(
-            working_directory_env, repository
-        )
+        basic_subcommands.configure_working_directory(working_directory_env, repository)
         print("Working directory registered with configuration.")
 
 
 @with_initialization_check
-def handle_directory_configure(
-    args: argparse.Namespace, repository: Repository
-):
+def handle_directory_configure(args: argparse.Namespace, repository: Repository):
     wid = resolve_wd_path(args.path, repository)
     # Either read the config from a file
     if args.config_file:
@@ -194,7 +189,7 @@ def handle_directory_configure(
         raise RuntimeError("Should never happend")
     _hash = sha256(content.encode()).hexdigest()
     working_directory_env: WorkingDirectoryEnv = WorkingDirectoryEnv(
-        None, wid, content, _hash, now(), tomllib.loads(content)
+        None, wid, content, _hash, now(), parse_environment(content)
     )
     working_directory_env.id = repository.add_working_directory_env(
         working_directory_env
@@ -353,9 +348,7 @@ def invoke_subcommand(repository: Repository, _edf_path: Path) -> None:
 
     show_wd = show_command.add_parser("wd")
     _ = show_wd.add_argument("path", type=Path)
-    _ = show_wd.add_argument(
-        "--full_history", default=False, action="store_true"
-    )
+    _ = show_wd.add_argument("--full_history", default=False, action="store_true")
     show_wd.set_defaults(handler=handle_show_wd)
 
     show_user = show_command.add_parser("user")

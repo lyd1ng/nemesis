@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 @dataclass
 class WorkingDirectoryEnv:
     """
-    The python representation of a working directroy config
+    The python representation of a working directory configuration
     """
 
     id: int | None
@@ -22,8 +22,8 @@ class WorkingDirectoryEnv:
     content: str
     hash: str
     created_at: float
-    # An additional field with no directr correpondence in the database
-    # it contains the parsed toml file
+    # An additional field with no direct correspondence in the database,
+    # it contains the parsed environment file
     variables: Mapping[str, object]
 
 

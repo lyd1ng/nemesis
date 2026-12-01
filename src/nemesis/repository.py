@@ -7,7 +7,6 @@ Author: Lyding Anrie Brumm.
 """
 
 from functools import reduce
-import tomllib
 
 from nemesis.domain import (
     ExperimentResult,
@@ -21,6 +20,8 @@ from nemesis.domain import (
 )
 from pathlib import Path
 import sqlite3
+
+from nemesis.utility import parse_environment
 
 
 class Repository(object):
@@ -429,7 +430,7 @@ class Repository(object):
                         content=row[2],
                         hash=row[3],
                         created_at=row[4],
-                        variables=tomllib.loads(row[2]),
+                        variables=parse_environment(row[2]),
                     )
                 )
             # Sort the configurations by the date of creation

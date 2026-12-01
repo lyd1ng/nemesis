@@ -21,6 +21,7 @@ from nemesis.utility import RunOptionsU
 # requires a variable from the environment, or parameters.
 DUMMY_VALUES: dict[type, object] = {
     str: "dummy",
+    Path: Path("dummy"),
     int: 1,
     float: 1.0,
     bool: True,
