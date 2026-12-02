@@ -37,12 +37,8 @@ def experiment_register(
     # Also check if there is a at least one working directory this
     # experiment is compatible to
     wdes: list[WorkingDirectoryEnv] = rep.get_latest_wdes()
-    if not any(
-        [_check_working_directory_compatability(em, wde)[0] for wde in wdes]
-    ):
-        raise RuntimeError(
-            "Experiment is not compatible to any working directory."
-        )
+    if not any([_check_working_directory_compatability(em, wde)[0] for wde in wdes]):
+        raise RuntimeError("Experiment is not compatible to any working directory.")
     return rep.add_experiment_template(ed)
 
 
@@ -79,9 +75,7 @@ def experiment_run(
     # have to be compared. This way it can be detected if the source file
     # was tempered with post-registration
     ed = rep.get_experiment_description(type)
-    em, _hash = _load_experiment_module(
-        experiment_description_path / Path(ed.path)
-    )
+    em, _hash = _load_experiment_module(experiment_description_path / Path(ed.path))
     if ed.hash != _hash:
         raise RuntimeError("Detected post-registration tempering")
     user: User = rep.get_user(unix_name)
@@ -101,9 +95,7 @@ def experiment_check(
     of a working directroy
     """
     et: ExperimentTemplate = rep.get_experiment_description(type)
-    em, _hash = _load_experiment_module(
-        experiment_description_path / Path(et.path)
-    )
+    em, _hash = _load_experiment_module(experiment_description_path / Path(et.path))
     if et.hash != _hash:
         raise RuntimeError("Detected post-registration tempering")
     wde = rep.get_wdes(wid)[-1]
@@ -113,6 +105,21 @@ def experiment_check(
         print(msg)
     else:
         print(f"Experiment {type} is compatible with {wid}.")
+
+
+def experiment_mark(eid: int, mark: str, force: bool, rep: Repository):
+    """
+    Mark an experiment
+    """
+    experiment = rep.get_experiment(eid)
+    if force or experiment.mark is None or experiment.mark == "":
+        experiment.mark = mark
+    else:
+        raise RuntimeError(
+            f"Can not set mark of {eid} to {mark}, {experiment.mark} is already set."
+        )
+    print(f"DEBUG: UPSERTING {experiment}")
+    _ = rep.upsert_experiment(experiment)
 
 
 def _load_experiment_module(path: Path) -> tuple[ExperimentModule, str]:
@@ -140,9 +147,7 @@ def _load_experiment_description(
     """
     em, _hash = _load_experiment_module(path)
     name = em.name
-    return em, ExperimentTemplate(
-        type=name, path=path, hash=_hash, api_version=VERSION
-    )
+    return em, ExperimentTemplate(type=name, path=path, hash=_hash, api_version=VERSION)
 
 
 def _check_working_directory_compatability(
@@ -161,16 +166,14 @@ def _check_working_directory_compatability(
         else:
             if not isinstance(wde.variables[name], _type):
                 fulfilled = False
-                wrongly_typed_variables.append(
-                    (name, type(wde.variables[name]), _type)
-                )
+                wrongly_typed_variables.append((name, type(wde.variables[name]), _type))
     error_msg = ""
     if len(missing_variables) > 0:
-        error_msg += f"The variables {missing_variables} are not provided by the environment\n"
-    for name, got, expected in wrongly_typed_variables:
         error_msg += (
-            f"Variable {name} is of type {got} but {expected} was expected.\n"
+            f"The variables {missing_variables} are not provided by the environment\n"
         )
+    for name, got, expected in wrongly_typed_variables:
+        error_msg += f"Variable {name} is of type {got} but {expected} was expected.\n"
     assert (
         fulfilled == True
         and len(error_msg) == 0

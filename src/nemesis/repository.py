@@ -6,8 +6,6 @@ Date:   20261002
 Author: Lyding Anrie Brumm.
 """
 
-from functools import reduce
-
 from nemesis.domain import (
     ExperimentResult,
     ExperimentTemplate,
@@ -18,10 +16,11 @@ from nemesis.domain import (
     WorkingDirectory,
     WorkingDirectoryEnv,
 )
+from nemesis.utility import parse_environment
+
+from functools import reduce
 from pathlib import Path
 import sqlite3
-
-from nemesis.utility import parse_environment
 
 
 class Repository(object):
@@ -101,8 +100,8 @@ class Repository(object):
             cursor = connection.execute(
                 """
                 INSERT INTO experiments
-                    (id, wid, weid, user, type, start_time, end_time, description, params, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (id, wid, weid, user, type, start_time, end_time, description, params, mark, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (id) DO UPDATE SET
                     type = excluded.type,
                     wid = excluded.wid,
@@ -112,6 +111,7 @@ class Repository(object):
                     end_time = excluded.end_time,
                     description = excluded.description,
                     params = excluded.params,
+                    mark = excluded.mark,
                     status = excluded.status
                 RETURNING id
             """,
@@ -125,6 +125,7 @@ class Repository(object):
                     ex.end_time,
                     ex.description,
                     ex.params,
+                    ex.mark,
                     ex.status,
                 ),
             )

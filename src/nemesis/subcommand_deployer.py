@@ -143,6 +143,18 @@ def handle_experiment_check(
 
 
 @with_initialization_check
+def handle_experiment_mark(
+    args: argparse.Namespace,
+    repository: Repository,
+):
+    """
+    Handle the experiment mark command
+    """
+    for eid in args.eids:
+        experiment_command.experiment_mark(eid, args.mark, args.force, repository)
+
+
+@with_initialization_check
 def handle_directory_register(args: argparse.Namespace, repository: Repository):
     working_directory: WorkingDirectory = basic_subcommands.register_directory(
         args.path, args.force, repository
@@ -299,6 +311,12 @@ def invoke_subcommand(repository: Repository, _edf_path: Path) -> None:
     _ = experiment_run.add_argument("path", type=Path)
     _ = experiment_run.add_argument("params", type=str, nargs="*")
     _ = experiment_run.set_defaults(handler=handle_experiment_run)
+
+    experiment_mark = experiment_command.add_parser("mark")
+    _ = experiment_mark.add_argument("--force", "-f", action="store_true")
+    _ = experiment_mark.add_argument("--mark", "-m", type=str)
+    _ = experiment_mark.add_argument("eids", type=int, nargs="*")
+    _ = experiment_mark.set_defaults(handler=handle_experiment_mark)
 
     # ============  DIRECTORY COMMAND =========================================
     directory = commands.add_parser("directory")
