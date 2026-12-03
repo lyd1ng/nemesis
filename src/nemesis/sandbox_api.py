@@ -103,17 +103,7 @@ class SandboxApi(object):
         description: str,  # pyright: ignore[reportUnusedParameter]
         path: Path,  # pyright: ignore[reportUnusedParameter]
     ) -> None:
-        """
-        Checks if the result which is to be marked as a result belongs
-        to a run no other run depends on.
-        """
-        joint_dependency_list: list[int] = reduce(
-            lambda a, b: a + b, [run[1] for run in self._runs]
-        )
-        if run_index in joint_dependency_list:
-            raise RuntimeError(
-                f"Can not mark {run_index} as a result run. Other runs depend on it."
-            )
+        """ """
         self._produces_results = True
 
     def get_path_from_rid(self, run_index: int) -> Path:
