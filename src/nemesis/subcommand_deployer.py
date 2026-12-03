@@ -90,7 +90,12 @@ def handle_experiment_register(args: argparse.Namespace, repository: Repository)
     """
     Handle the experiment register command
     """
-    _ = experiment_command.experiment_register(args.file, edf_path, repository)
+    if not args.prototype:
+        _ = experiment_command.experiment_register(args.file, edf_path, repository)
+    else:
+        _ = experiment_command.experiment_prototype_register(
+            args.file, edf_path, repository
+        )
 
 
 @with_initialization_check
@@ -127,6 +132,7 @@ def handle_experiment_run(
         args.params,
         edf_path,
         repository,
+        args.prototype,
     )
 
 
@@ -298,6 +304,9 @@ def invoke_subcommand(repository: Repository, _edf_path: Path) -> None:
 
     experiment_register = experiment_command.add_parser("register")
     _ = experiment_register.add_argument("file", type=Path)
+    _ = experiment_register.add_argument(
+        "--prototype", "-p", default=False, action="store_true"
+    )
     _ = experiment_register.set_defaults(handler=handle_experiment_register)
 
     experiment_check = experiment_command.add_parser("check")
@@ -307,6 +316,9 @@ def invoke_subcommand(repository: Repository, _edf_path: Path) -> None:
 
     experiment_run = experiment_command.add_parser("run")
     _ = experiment_run.add_argument("--description", "-d", type=str)
+    _ = experiment_run.add_argument(
+        "--prototype", "-p", default=False, action="store_true"
+    )
     _ = experiment_run.add_argument("name", type=str)
     _ = experiment_run.add_argument("path", type=Path)
     _ = experiment_run.add_argument("params", type=str, nargs="*")

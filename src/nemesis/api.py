@@ -381,9 +381,10 @@ class Api(object):
                 ):
                     break
 
-    def _postconduct(self):
+    def _postconduct(self, mark: str):
         """
-        Set the experiment status and add experiment results.
+        Set the experiment status, add experiment results
+        and set a mark
         """
 
         self._experiment.status = (
@@ -412,6 +413,8 @@ class Api(object):
         else:
             # If the experiment did not succeed no results are added
             pass
+        if len(mark) > 0:
+            self._experiment.mark = mark
         _ = self._rep.upsert_experiment(self._experiment)
 
     def _init_experiment(self, description: str):

@@ -54,6 +54,24 @@ class Repository(object):
             raise RuntimeError("Can not create experiment template")
         return cursor.lastrowid
 
+    def add_experiment_prototype_template(self, ed: ExperimentTemplate) -> int:
+        """
+        Add an experiment prototype template
+        """
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO experiment_prototypes
+                    (name, path, hash, api_version)
+                VALUES
+                    (?, ?, ?, ?)
+                """,
+                (ed.type, ed.type + ".py", ed.hash, ed.api_version),
+            )
+        if cursor.lastrowid is None:
+            raise RuntimeError("Can not create experiment prototype template")
+        return cursor.lastrowid
+
     def add_working_directory(self, working_directory: WorkingDirectory) -> int:
         """
         Add a new working directory to the db
@@ -409,6 +427,28 @@ class Repository(object):
                 api_version=row[3],
             )
 
+    def get_experiment_prototype_description(self, name: str) -> ExperimentTemplate:
+        """
+        Get an experiment prototype description from its name
+        """
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                SELECT name, path, hash, api_version FROM experiment_prototypes WHERE
+                    name=?
+                """,
+                (name,),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                raise RuntimeError("Experiment prototype could not be fetched")
+            return ExperimentTemplate(
+                type=str(row[0]),
+                path=Path(row[1]),
+                hash=row[2],
+                api_version=row[3],
+            )
+
     def get_wdes(self, wid: int) -> list[WorkingDirectoryEnv]:
         """
         Get the configs of a working directory in chronological order
@@ -521,6 +561,17 @@ class Repository(object):
                 """)
             if cursor.lastrowid is None:
                 raise RuntimeError("Can not create experiment templates table")
+            cursor = connection.execute("""
+                CREATE TABLE IF NOT EXISTS experiment_prototypes (
+                    id          INTEGER PRIMARY KEY,
+                    name        TEXT NOT NULL,
+                    path        TEXT NOT NULL,
+                    hash        TEXT NOT NULL,
+                    api_version TEXT NOT NULL
+                )
+                """)
+            if cursor.lastrowid is None:
+                raise RuntimeError("Can not create experiment prototype table")
             cursor = connection.execute("""
                 CREATE TABLE IF NOT EXISTS experiments (
                     id          INTEGER PRIMARY KEY,

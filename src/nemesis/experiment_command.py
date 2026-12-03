@@ -42,6 +42,29 @@ def experiment_register(
     return rep.add_experiment_template(ed)
 
 
+def experiment_prototype_register(
+    path: Path, experiment_description_path: Path, rep: Repository
+) -> int:
+    """
+    Register an experiment prototype description if it passes some basic sanity checks.
+    """
+    em, ed = _load_experiment_description(path)
+    _ = invoke(
+        [
+            "cp",
+            str(path),
+            str(experiment_description_path / Path(ed.type + ".py")),
+        ]
+    )
+    _verify_experiment(em)
+    # Also check if there is a at least one working directory this
+    # experiment is compatible to
+    wdes: list[WorkingDirectoryEnv] = rep.get_latest_wdes()
+    if not any([_check_working_directory_compatability(em, wde)[0] for wde in wdes]):
+        raise RuntimeError("Experiment is not compatible to any working directory.")
+    return rep.add_experiment_prototype_template(ed)
+
+
 def experiment_show(type: str, rep: Repository) -> int:
     """
     Show an experiment description.
@@ -67,14 +90,19 @@ def experiment_run(
     params: list[str],
     experiment_description_path: Path,
     rep: Repository,
+    prototype: bool,
 ):
     """
-    Run a registered experiment
+    Run a registered experiment or prototype
     """
     # First the experiment module has to be retrieved and the hashes
     # have to be compared. This way it can be detected if the source file
     # was tempered with post-registration
-    ed = rep.get_experiment_description(type)
+    ed = (
+        rep.get_experiment_description(type)
+        if not prototype
+        else rep.get_experiment_prototype_description(type)
+    )
     em, _hash = _load_experiment_module(experiment_description_path / Path(ed.path))
     if ed.hash != _hash:
         raise RuntimeError("Detected post-registration tempering")
@@ -84,7 +112,9 @@ def experiment_run(
     # all three hooks are invoked
     em.setup(api)
     api._conduct()  # pyright: ignore[reportPrivateUsage]
-    api._postconduct()  # pyright: ignore[reportPrivateUsage]
+    api._postconduct(  # pyright: ignore[reportPrivateUsage]
+        "" if not prototype else "__PROTO__"
+    )
 
 
 def experiment_check(
